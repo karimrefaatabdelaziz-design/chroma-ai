@@ -11,7 +11,10 @@ from chroma_ai.cli import main
 from chroma_ai.color import linear_to_xyz, srgb_to_linear
 from chroma_ai.lut import GradeSettings, write_cube
 from tools.acquire_imai_cid_icc import inspect_metadata, safe_extract
+from tools.build_colorchecker_review import build as build_review
 from tools.benchmark_colorchecker_detection import corner_error_pixels
+from tools.create_benchmark_split import split_images
+from tools.evaluate_chart_annotations import evaluate
 from tools.prepare_real_dataset import inspect_dataset
 
 
@@ -89,6 +92,18 @@ def test_chart_extraction_rejects_invalid_corners_and_insufficient_valid_samples
     corners = np.array([[0, 0], [59, 0], [59, 39], [0, 39]])
     with pytest.raises(ValueError, match="too few usable"):
         extract_colorchecker24(image, corners, clip_ceiling=1.0, minimum_samples=12)
+
+
+def test_partial_chart_extraction_reports_each_failed_patch_and_keeps_other_patch_metrics():
+    image = np.full((40, 60, 3), 120, dtype=np.uint8)
+    image[:10, :10] = 255
+    corners = np.array([[0, 0], [59, 0], [59, 39], [0, 39]])
+    report = extract_colorchecker24(image, corners, clip_ceiling=255, allow_partial=True)
+    assert report["failed_patch_ids"] == ["dark_skin"]
+    assert report["patch_quality"][0]["failure"] == "too_few_usable_interior_samples"
+    assert report["patch_quality"][0]["clipped_samples"] > 0
+    assert len([patch for patch in report["patch_quality"] if "failure" not in patch]) == 23
+    assert np.isnan(report["patch_values"][0]).all()
 
 
 def test_chart_patch_diagnostics_are_explicitly_proxy_measurements():
@@ -212,3 +227,50 @@ def test_imai_acquisition_requires_live_cc0_metadata_and_rejects_archive_path_es
         bundle.writestr("../outside.txt", "no")
     with pytest.raises(ValueError, match="unsafe archive member path"):
         safe_extract(archive_path, tmp_path / "extracted")
+
+
+def test_manual_review_builder_lists_every_image_and_keeps_detector_overlay_separate(tmp_path):
+    images, overlays, output = tmp_path / "images", tmp_path / "overlays", tmp_path / "review"
+    images.mkdir(); overlays.mkdir()
+    for name in ("one.jpg", "two.jpg"):
+        Image.fromarray(np.zeros((20, 30, 3), dtype=np.uint8)).save(images / name)
+    Image.fromarray(np.zeros((20, 30, 3), dtype=np.uint8)).save(overlays / "one_detected.jpg")
+    report = build_review(images, overlays, output, expected_count=2)
+    template = json.loads((output / "manual-annotations-template.json").read_text(encoding="utf-8"))
+    sheet = (output / "contact-sheet.html").read_text(encoding="utf-8")
+    assert report["image_count"] == report["pending_count"] == 2
+    assert report["detector_overlay_count"] == 1
+    assert all(x["status"] == "pending" and x["corners_xy"] is None for x in template["images"])
+    assert "annotation source" in sheet and "comparison only" in sheet
+
+
+def test_benchmark_split_is_deterministic_disjoint_and_label_independent():
+    lock = {"files": [{"path": f"{i:02}.jpg", "kind": "image-or-raw", "sha256": f"{i:064x}"} for i in range(43)]}
+    first = split_images(lock)
+    second = split_images(lock)
+    development = {x["path"] for x in first["development"]}
+    holdout = {x["path"] for x in first["holdout"]}
+    assert first == second
+    assert (len(development), len(holdout)) == (30, 13)
+    assert not development & holdout
+    assert "label-independent" in first["method"]
+
+
+def test_evaluator_withholds_accuracy_until_annotation_is_resolved(tmp_path):
+    baseline, labels, split = tmp_path / "baseline.json", tmp_path / "labels.json", tmp_path / "split.json"
+    baseline.write_text(json.dumps({"dataset": "fixture", "images": [{"path": "one.jpg", "detection_success": True,
+        "sampling_success": True, "corners_xy": [[0,0],[6,0],[6,4],[0,4]], "dimensions": [10,10]}]}))
+    labels.write_text(json.dumps({"images": [{"path": "one.jpg", "status": "pending"}]}))
+    split.write_text(json.dumps({"development": [{"path": "one.jpg"}], "holdout": []}))
+    report = evaluate(baseline, labels, split)
+    assert report["annotations_complete"] is False
+    assert report["baseline"]["all_resolved"]["precision"] is None
+    assert report["warning"] is not None
+
+    labels.write_text(json.dumps({"images": [{"path": "one.jpg", "status": "verified_present", "reviewer": "reviewer-1",
+        "orientation": {"rotation_clockwise_degrees": 0}, "annotation_uncertainty_px": 1,
+        "corners_xy": [[0,0],[6,0],[6,4],[0,4]], "verified_patch_ids": ["p" + str(i) for i in range(24)]}]}))
+    report = evaluate(baseline, labels, split)
+    assert report["annotations_complete"] is True
+    assert report["baseline"]["all_resolved"]["precision"] == 1.0
+    assert report["baseline"]["development"]["patch_order_accuracy"] == 1.0

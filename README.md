@@ -70,7 +70,7 @@ chroma chart-compare samples.json references-d65.csv \
 
 For a declared independent fit set, `chart-compare` can also create a side-by-side sRGB preview with `--lut correction.cube --fit-patch-ids neutral_8,neutral_6_5,neutral_5 --preview-output before-after.png`. The original image is never changed.
 
-The first real-image detection benchmark uses the 43 CC0 Imai CID:ICC JPEG photographs. Reproduce local acquisition and per-image detection overlays with `python tools/acquire_imai_cid_icc.py`; the dataset and overlays stay in the ignored `datasets/acquired/` directory. Results and scientific limits are documented in the [Imai benchmark report](docs/imai-cid-icc-benchmark.md). It measures chart detection/extraction only; it does not establish absolute color accuracy. The Karaimer–Brown colorimetric dataset is not acquired until the authors clarify its reuse terms; see the [permission request draft](docs/karaimer-brown-permission-request.md).
+The real-image detection benchmark uses the 43 CC0 Imai CID:ICC JPEG photographs. Reproduce local acquisition and per-image overlays with `python tools/acquire_imai_cid_icc.py`; dataset files and overlays stay in ignored local storage. The [Imai benchmark report](docs/imai-cid-icc-benchmark.md) records the frozen baseline, limitations, and an all-image manual annotation workflow. Precision/recall and held-out accuracy remain withheld until manual labels are complete. The benchmark measures detection/extraction only; it does not establish absolute color accuracy. The Karaimer–Brown colorimetric dataset has not been acquired because its reuse terms remain unclear; see the [permission request draft](docs/karaimer-brown-permission-request.md).
 
 ## Color and measurement contract
 

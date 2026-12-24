@@ -6,6 +6,7 @@ camera color accuracy from rendered JPEG values.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import itertools
 import json
@@ -95,9 +96,12 @@ def benchmark(image_dir: Path, output: Path, overlays: Path, *, expected_count: 
             item["corners_xy"] = corners.tolist()
             _draw_overlay(image, corners, overlays / f"{path.stem}_detected.jpg", relative)
             try:
-                sampled = extract_colorchecker24(pixels, corners, clip_ceiling=255)
-                item["patch_count"] = len(sampled["patch_ids"])
+                sampled = extract_colorchecker24(pixels, corners, clip_ceiling=255, allow_partial=True)
+                item["patch_count"] = sum("failure" not in patch for patch in sampled["patch_quality"])
                 item["patch_ids"] = sampled["patch_ids"]
+                item["failed_patch_ids"] = sampled["failed_patch_ids"]
+                if sampled["failed_patch_ids"]:
+                    item["sampling_failure"] = {patch["patch_id"]: patch["failure"] for patch in sampled["patch_quality"] if patch.get("failure")}
                 item["patch_quality"] = sampled["patch_quality"]
                 item["total_clipped_samples"] = int(sum(p["clipped_samples"] for p in sampled["patch_quality"]))
                 item["total_outlier_samples"] = int(sum(p["outlier_samples"] for p in sampled["patch_quality"]))
@@ -121,6 +125,18 @@ def benchmark(image_dir: Path, output: Path, overlays: Path, *, expected_count: 
     detected_records = [record for record in records if record["detection_success"]]
     successful = [record for record in records if record.get("sampling_success")]
     manual_records = [record["manual_geometry_comparison"] for record in records if "manual_geometry_comparison" in record]
+    patch_quality = [patch for record in records for patch in record.get("patch_quality", [])]
+    patch_attempted_images = sum(bool(record.get("patch_quality")) for record in records)
+    patch_failures = Counter(patch["patch_id"] for patch in patch_quality if patch.get("failure"))
+    patch_counts = {patch_id: {"failed_image_count": patch_failures[patch_id],
+                               "attempted_image_count": patch_attempted_images,
+                               "success_rate": (patch_attempted_images - patch_failures[patch_id]) / patch_attempted_images if patch_attempted_images else None}
+                    for patch_id in PATCH_IDS}
+    sample_totals = {"sample_locations_evaluated": int(sum(p["candidate_samples"] + p["clipped_samples"] for p in patch_quality)),
+                     "retained": int(sum(p["retained_samples"] for p in patch_quality)),
+                     "clipped": int(sum(p["clipped_samples"] for p in patch_quality)),
+                     "mad_outliers": int(sum(p["outlier_samples"] for p in patch_quality)),
+                     "available_but_not_retained_due_to_insufficient_samples": int(sum(max(0, p["candidate_samples"] - p["outlier_samples"] - p["retained_samples"]) for p in patch_quality))}
     report = {
         "schema_version": "1.0", "benchmark": "real-world ColorChecker detection and patch sampling",
         "dataset": "Colourlab Image Database: Imai's ColorCheckers (CID:ICC)",
@@ -131,6 +147,10 @@ def benchmark(image_dir: Path, output: Path, overlays: Path, *, expected_count: 
         "detection_success_rate": len(detected_records) / len(files),
         "all_24_patch_extraction_count": len(successful), "all_24_patch_extraction_rate": len(successful) / len(files),
         "sampling_failure_count": len(detected_records) - len(successful),
+        "patch_extraction_attempt_count": len(patch_quality),
+        "patch_extraction_failure_count": sum(patch_failures.values()),
+        "per_patch_extraction": patch_counts,
+        "sample_totals_across_valid_chart_geometries": sample_totals,
         "manual_reviewed_count": len(manual_records),
         "manual_review_metadata": manual_review_metadata or {},
         "manual_geometry": {"mean_corner_error_px": float(np.mean([m["mean_corner_error_px"] for m in manual_records])) if manual_records else None,

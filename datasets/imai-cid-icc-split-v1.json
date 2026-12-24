@@ -1,0 +1,186 @@
+{
+  "dataset": "Imai CID:ICC",
+  "dataset_doi": "https://doi.org/10.18710/K7ZFM5",
+  "development": [
+    {
+      "path": "Australia_BlueMountainsNP.JPG",
+      "sha256": "d08a5e1449b29397abfcaba22f5ac618320e68085d7111c002bff9072a711d99"
+    },
+    {
+      "path": "Australia_RoyalNationalPark.JPG",
+      "sha256": "94f9c0f22153e43cbda9d54a33b53b04b468051ac6517f9ae33fc856adfac1e6"
+    },
+    {
+      "path": "Australia_SydneyOperaHouse.JPG",
+      "sha256": "fe7222a55c7aa292c780f09c835c1dc93b9cb6542781597603445938a81136c0"
+    },
+    {
+      "path": "Belgium_Brussels_ManequinPis.JPG",
+      "sha256": "b9ed29283c2009f1d811baf0abaa4ddd7474ea4fa070d472dbe80d2bb49552ab"
+    },
+    {
+      "path": "Brazil_IguazuFalls.jpg",
+      "sha256": "64adda70309fdf1720573a0753e92cf965d7a4a7bd40866965dbeef33a3d3ba0"
+    },
+    {
+      "path": "Canada_Montreal_MontRoyal.JPG",
+      "sha256": "4edce93ce4b11f4d0dfd7adc2f9287155c20ffbbdc425dfc60e5343ccb52b539"
+    },
+    {
+      "path": "Canada_NiagaraFalls.JPG",
+      "sha256": "b4bce62f801515bc60658669ba1629a1821500f6ee3240640b18942e42c2bcff"
+    },
+    {
+      "path": "Canada_Ottawa_Parliament.JPG",
+      "sha256": "77b89427b9db4be911d2cd64aa2d0fa3574767c5c761ae53a828f08c1a51bc52"
+    },
+    {
+      "path": "Canada_Toronto_CNtower.JPG",
+      "sha256": "754889dd5e23ad39a3003ac1433054d833652d8f3a51255badc6b0297781c216"
+    },
+    {
+      "path": "Canada_Vancouver.JPG",
+      "sha256": "79684d509152e36158a7c94d92aa95bf1ab9dc26e41519bb12b7deaea9185d3f"
+    },
+    {
+      "path": "France_ParisNotreDame.jpg",
+      "sha256": "cf85d8ee7ee5e022388044613dd3901c4306ebb93d3d48852276496973432df1"
+    },
+    {
+      "path": "Germany_Muenchen_SchlossNymphenburg.JPG",
+      "sha256": "5de201a0fbd9952b99de32cb6edca4d1341e5516867f870f6432f0a8ce7b0d92"
+    },
+    {
+      "path": "Liechtenstein_Vaduz.JPG",
+      "sha256": "95d31ae7f36e021f6adb67594d101266ad537bf261a1cfc828bbf5fb90ea1a0a"
+    },
+    {
+      "path": "Malaysia_Penang.JPG",
+      "sha256": "2b97516566f915f85e75d542f0f35b97f155947d4015781cec4a5377d9d48fc5"
+    },
+    {
+      "path": "Morocco_Tanger.jpg",
+      "sha256": "69ef95abe94a439268cfaf2d5d0f440bc08033b0aa45cc20e389cfe50d121acc"
+    },
+    {
+      "path": "Norway_N\ufffdr\ufffdyfjord.jpg",
+      "sha256": "9e17ce6af7ab5b7814763ae72407f950e6e4805e03603bf05336d0066836e79b"
+    },
+    {
+      "path": "Norway_Oslo.jpg",
+      "sha256": "2978fbf9ea3006ce1ba707af57b7da907cceb4e8e446e36707555f193b5f775f"
+    },
+    {
+      "path": "SouthAfrica_unCity_BridgeOfTimes.JPG",
+      "sha256": "34bbd92c0469043b658c13dc268261ebf1ae2b25a11a7c41d9b7674c447610b9"
+    },
+    {
+      "path": "SouthKorea_Jejudo_HallinPark.JPG",
+      "sha256": "dd381bcbef16e0974362bb9cec7c9b6f5aa7ac3d295583add3b34883e5ec38dc"
+    },
+    {
+      "path": "SouthKorea_Seoul_Changdeokgung.JPG",
+      "sha256": "38c1eacf1816aeb647e270d349b77717f0b4d1d955e27c88522e43a300642bd3"
+    },
+    {
+      "path": "SouthKorea_Seoul_Jongmyo.JPG",
+      "sha256": "4bb46b31d9b9960de320c4a86ddf383283db36666e50d667e8b498021b8fe64f"
+    },
+    {
+      "path": "Spain_Barcelona.JPG",
+      "sha256": "887e7118ae3a4d83cbd0c130d4c902022949441e86e71ab763a37241d9684778"
+    },
+    {
+      "path": "Sweden_Stockholm.jpg",
+      "sha256": "e33f11d1b360fe7a706c4eaf946b6b6270c48fb3eb145fc04fe03dcba345d4c5"
+    },
+    {
+      "path": "Switzerland_Zurich_FIFA.JPG",
+      "sha256": "79ed8f0122538e2053774af2f18f1686affcf577acac3aa975a9cad207087a68"
+    },
+    {
+      "path": "TheNetherlands_ZaanseSchans.JPG",
+      "sha256": "c85f3acf98498e3a86b4e940cc8b14ddf580948bd44fd34d165b3bee4988e4f2"
+    },
+    {
+      "path": "UK_Lonodon.jpg",
+      "sha256": "ee0de57b7cb4f0545715506afe480db89fd31efa261042b9e54c50c4b479b7b8"
+    },
+    {
+      "path": "USA_Alaska_TracyArm.jpg",
+      "sha256": "51a872482fa1ed7b8b9feaa50c789e1b13e8f75a9d663e402c9f71b8308fffed"
+    },
+    {
+      "path": "USA_Hawaii_Oahu_ByodoIn.JPG",
+      "sha256": "0972d065403a077cc1872ef4d95ffa02bef8d3e1c7c44590b866c6bc2eff8655"
+    },
+    {
+      "path": "USA_LakeTahoe.JPG",
+      "sha256": "1a6c9aa734d2c4c1c1f5f24f4615c68efc848206e814c02fb863f78b3fedad37"
+    },
+    {
+      "path": "USA_NewportRI_CliffWalk.JPG",
+      "sha256": "a79bd7ea42f3d8f2e68571b5dccc940d6415f4da4bec908f4362f69f8d8f1437"
+    }
+  ],
+  "development_count": 30,
+  "holdout": [
+    {
+      "path": "Brazil_RioDeJaneiro.jpg",
+      "sha256": "b142167b709e42eedb4d78707d24a0fbe95b004d0ba38f78566ea4ece6ada64e"
+    },
+    {
+      "path": "CIC17_Moshe_Francisco_Karen_Erno.JPG",
+      "sha256": "285397594b4138b268daa44aa4baaceb4c30b6e024e527bec1818343f1239b51"
+    },
+    {
+      "path": "Germany_Muenchen_Marienplatz.JPG",
+      "sha256": "071d256faf8548a5ba91bc45d11258ecaa03967ef02508ac39be10f3137d4878"
+    },
+    {
+      "path": "Italy_Firenze.JPG",
+      "sha256": "f42b69438ced42e1925b5fdbad3d6a55038ab5ccfcbd442fc292bcb4dcc41220"
+    },
+    {
+      "path": "Italy_Pisa.JPG",
+      "sha256": "1ec166d3877c11d559b9c671f273b099ec5f1ccb6013484b82708a09f64134b4"
+    },
+    {
+      "path": "Italy_Venezia.jpg",
+      "sha256": "44624f259ec6a5d31e88d2da06f0590b79c9f38b1377ae69e11578566bb18114"
+    },
+    {
+      "path": "Japan_Nikko.JPG",
+      "sha256": "542ca23e3c29237042b53a7a852ad5a57f7c6eebf516ef4dd5db8fc1fcea5fcd"
+    },
+    {
+      "path": "Peru_MachuPicchu_01.jpg",
+      "sha256": "3b84fb5fa2d13948835468c6cb1dbd950cab49d5b1b94d6b3cf9442d9d263f8a"
+    },
+    {
+      "path": "Spain_Granada.jpg",
+      "sha256": "4643f5d77f385da5d6d13f3115e94b24401c1af2529f9d5eaf1c5eeb96976dd6"
+    },
+    {
+      "path": "USA_Alaska_GlacierBayNationalPark.jpg",
+      "sha256": "00d59e390640c1fb0d725af3895ec73074d32f6a30ca198a436b65dedb898700"
+    },
+    {
+      "path": "USA_Alaska_Juneau.jpg",
+      "sha256": "10bf3b9b2cc68c61fc4e0a1a9054ab20e4365096498ec7cba100307f8c502768"
+    },
+    {
+      "path": "USA_TaosPuebloNM.JPG",
+      "sha256": "0d008e3b8debf1facb45534d7830c7de13df160d7578bf2532afeeeba2a99ca9"
+    },
+    {
+      "path": "Vaticano.JPG",
+      "sha256": "eabc12778e7805d3181c588169bd5a15e82168f66188db4b899e33598a11c2a7"
+    }
+  ],
+  "holdout_count": 13,
+  "method": "label-independent SHA-256 ranking of seed plus file hash; fixed before detector tuning",
+  "policy": "Do not alter this split after examining manual labels or detector results. Tune only on development; report held-out once after protocol freeze.",
+  "schema_version": "1.0",
+  "seed": "chroma-imai-cid-icc-v1"
+}

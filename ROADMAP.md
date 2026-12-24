@@ -37,8 +37,11 @@
 - [x] Support before/after evaluation of a precomputed LUT with declared fit IDs excluded from evaluation, plus a non-destructive visual comparison.
 - [x] Verify and acquire the CC0 Imai CID:ICC archive locally; verify official MD5 and record archive/image SHA-256 plus metadata without committing payloads.
 - [x] Benchmark automatic detection and 24-cell extraction across all 43 real JPEG photographs; preserve per-image outcomes and local overlays.
-- [x] Add a four-image manual geometry/orientation review with reported annotation uncertainty and geometric errors.
-- [ ] Build a larger independently annotated geometry set across all 43 images, including agreed annotation protocol and inter-reviewer checks.
+- [x] Add a local contact sheet and offline annotation UI for all 43 photos, with original and detector overlays separated, four-corner marking, orientation, 24 ID checks, uncertainty, and reproducible JSON export.
+- [x] Freeze a label-independent 30-development / 13-held-out split by image SHA-256 before detector tuning.
+- [ ] Complete independent human annotations for all 43 photos; template is pending and the earlier four approximate points do not count as complete ground truth.
+- [ ] Report precision/recall, corner localization distributions, patch order, and extraction rate only after the annotation set is resolved.
+- [ ] Tune candidate detection strategies on development labels, then run the held-out evaluation once after protocol freeze.
 - [ ] Establish author-approved access and documented reference conditions for Karaimer–Brown Colorimetric Camera data before colorimetric validation.
 - [ ] Measure actual colorimetric accuracy against suitable measured reference values using camera-aware transforms and independent held-out samples.
 

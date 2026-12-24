@@ -36,7 +36,7 @@ def _homography(corners: np.ndarray) -> np.ndarray:
 def extract_colorchecker24(image: np.ndarray, corners: np.ndarray, *,
                            patch_inset: float = 0.20, samples_per_axis: int = 12,
                            clip_ceiling: float | None = None, outlier_mad: float = 4.5,
-                           minimum_samples: int = 12) -> dict:
+                           minimum_samples: int = 12, allow_partial: bool = False) -> dict:
     """Sample all 24 patches from TL, TR, BR, BL chart corners.
 
     Samples only the central patch interior. Values at/above `clip_ceiling` are
@@ -81,8 +81,16 @@ def extract_colorchecker24(image: np.ndarray, corners: np.ndarray, *,
             finite = np.isfinite(sample).all(axis=1)
             clipped = np.zeros(len(sample), dtype=bool) if clip_ceiling is None else np.any(sample >= clip_ceiling, axis=1)
             candidates = sample[finite & ~clipped]
+            patch_id = PATCH_IDS[row * 6 + column]
             if len(candidates) < minimum_samples:
-                raise ValueError(f"patch {PATCH_IDS[row * 6 + column]} has too few usable interior samples")
+                if not allow_partial:
+                    raise ValueError(f"patch {patch_id} has too few usable interior samples")
+                values.append(np.full(3, np.nan))
+                quality.append({"patch_id": patch_id, "candidate_samples": int(len(candidates)),
+                                "retained_samples": 0, "clipped_samples": int(np.count_nonzero(clipped)),
+                                "outlier_samples": 0, "rejected_fraction": 1.0,
+                                "failure": "too_few_usable_interior_samples"})
+                continue
             median = np.median(candidates, axis=0)
             mad = np.median(np.abs(candidates - median), axis=0)
             # A scale-relative floor lets a perfectly uniform patch retain its samples.
@@ -90,13 +98,22 @@ def extract_colorchecker24(image: np.ndarray, corners: np.ndarray, *,
             keep = np.all(np.abs(candidates - median) <= tolerance, axis=1)
             kept = candidates[keep]
             if len(kept) < minimum_samples:
-                raise ValueError(f"patch {PATCH_IDS[row * 6 + column]} has too few samples after outlier rejection")
+                if not allow_partial:
+                    raise ValueError(f"patch {patch_id} has too few samples after outlier rejection")
+                values.append(np.full(3, np.nan))
+                quality.append({"patch_id": patch_id, "candidate_samples": int(len(candidates)),
+                                "retained_samples": int(len(kept)), "clipped_samples": int(np.count_nonzero(clipped)),
+                                "outlier_samples": int(len(candidates) - len(kept)),
+                                "rejected_fraction": float(1.0 - len(kept) / len(sample)),
+                                "failure": "too_few_samples_after_outlier_rejection"})
+                continue
             values.append(np.median(kept, axis=0))
             quality.append({"patch_id": PATCH_IDS[row * 6 + column], "candidate_samples": int(len(candidates)),
                             "retained_samples": int(len(kept)), "clipped_samples": int(np.count_nonzero(clipped)),
                             "outlier_samples": int(len(candidates) - len(kept)),
                             "rejected_fraction": float(1.0 - len(kept) / len(sample))})
     return {"patch_ids": list(PATCH_IDS), "patch_values": np.asarray(values), "patch_quality": quality,
+            "failed_patch_ids": [item["patch_id"] for item in quality if item.get("failure")],
             "sampling": {"method": "perspective-warped central interior; median after channelwise MAD filtering",
                          "corner_order": "top-left, top-right, bottom-right, bottom-left",
                          "patch_inset_fraction": float(patch_inset), "samples_per_patch": samples_per_axis ** 2,

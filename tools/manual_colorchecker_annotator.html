@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHROMA — Imai CID:ICC manual chart review</title>
+<style>
+:root{color-scheme:dark;font:14px system-ui}body{margin:0;background:#16181b;color:#eee}header{position:sticky;top:0;background:#202328;padding:12px 18px;z-index:3;border-bottom:1px solid #444}h1{font-size:20px;margin:0 0 8px}button,input,select{font:inherit}button,select{background:#303740;color:#eee;border:1px solid #68717b;border-radius:4px;padding:6px 9px;margin:2px}button{cursor:pointer}button:hover{background:#46525e}.warning{color:#ffd783}main{display:grid;grid-template-columns:minmax(480px,2fr) minmax(340px,1fr);gap:16px;padding:16px}.stage{background:#202328;padding:10px;border-radius:7px}.canvasbox{max-height:76vh;overflow:auto;text-align:center;background:#111}.canvasbox canvas{max-width:100%;max-height:72vh;object-fit:contain}.side{display:grid;gap:10px;align-content:start}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair img{width:100%;max-height:280px;object-fit:contain;background:#111}.labels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.labels label{background:#292d33;padding:5px;border-radius:3px;font-size:11px}.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:12px}.thumb{background:#24272c;padding:8px;border:1px solid #444;cursor:pointer}.thumb.current{border-color:#68d7ff}.thumb img{width:100%;height:120px;object-fit:contain;background:#111}.thumb small{display:block;overflow-wrap:anywhere}.status{padding:8px;background:#2a3037}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.point{color:#83edff}#loadmsg{padding:6px}
+</style>
+<header>
+  <h1>CHROMA · Imai CID:ICC manual chart review</h1>
+  <div class="toolbar">
+    <label>Original image folder <input id="images" type="file" webkitdirectory multiple accept="image/*"></label>
+    <label>Detector overlay folder <input id="overlays" type="file" webkitdirectory multiple accept="image/*"></label>
+    <button id="import">Import annotation JSON</button><input id="jsonfile" type="file" accept="application/json" hidden>
+    <button id="save">Download annotation JSON</button>
+  </div>
+  <div id="loadmsg" class="warning">All annotation is local in this browser. Detector overlays are for comparison only; mark corners on the original.</div>
+</header>
+<main>
+  <section class="stage">
+    <div class="toolbar">
+      <button id="prev">← Previous</button><button id="next">Next →</button>
+      <span id="counter">Load the 43-image folder to begin.</span>
+      <button id="undo">Undo point</button><button id="clear">Clear corners</button>
+    </div>
+    <p id="instructions">Click four points on the original in canonical patch order: patch 1 outer corner, patch 6, patch 24, patch 19. Set orientation below first. Do not copy the automatic overlay corners.</p>
+    <div class="canvasbox"><canvas id="canvas"></canvas></div>
+  </section>
+  <section class="side">
+    <div class="status">
+      <label>Review result <select id="status"><option value="pending">Pending</option><option value="verified_present">Chart present, corners reviewed</option><option value="verified_absent">Chart absent</option><option value="ambiguous">Ambiguous / needs adjudication</option></select></label>
+      <label>Rotation <select id="rotation"><option value="0">0°</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select></label>
+      <label>Mirror horizontally <input id="mirror" type="checkbox"></label>
+      <label>Estimated corner uncertainty (px) <input id="uncertainty" type="number" min="0" step="0.5" value=""></label>
+      <label>Reviewer ID <input id="reviewer" maxlength="80"></label>
+      <label>Note <input id="note" maxlength="500" size="42"></label>
+    </div>
+    <div><strong>Manual corners (original-image coordinates)</strong><ol id="points"></ol></div>
+    <div><strong>Verify patch identities</strong><p>Inspect all 24 visible colors and check each matching label. A box does not count as checked until reviewed by a person.</p><div id="patches" class="labels"></div></div>
+    <div><button id="showOverlay" disabled>Reveal automatic output after manual review</button><span class="warning">Manual ground truth is recorded before detector output is revealed.</span><div><img id="overlay" alt="Automatic output" hidden style="max-width:100%;max-height:300px;object-fit:contain"></div></div>
+  </section>
+</main>
+<section id="thumbs" class="thumbs"></section>
+<script>
+const PATCHES=['dark_skin','light_skin','blue_sky','foliage','blue_flower','bluish_green','orange','purplish_blue','moderate_red','purple','yellow_green','orange_yellow','blue','green','red','yellow','magenta','cyan','white','neutral_8','neutral_6_5','neutral_5','neutral_3_5','black'];
+const canvas=document.querySelector('#canvas'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);let images=[],overlayMap=new Map(),annotations={},current=0,bitmap=null,scale=1;
+const key=f=>f.name,stem=n=>n.replace(/\.[^.]+$/,'');
+function saveCurrent(){if(!images[current])return;const f=images[current],id=key(f),old=annotations[id]||{};annotations[id]={...old,image_id:`imai-${String(current+1).padStart(2,'0')}`,path:id,sha256:old.sha256||null,status:$('status').value,corners_xy:pointsFor(id),corner_order:'patch_1_tl, patch_6_tr, patch_24_br, patch_19_bl after selected orientation',orientation:{rotation_clockwise_degrees:Number($('rotation').value),mirror_horizontal:$('mirror').checked},verified_patch_ids:[...document.querySelectorAll('#patches input:checked')].map(x=>x.value),annotation_uncertainty_px:$('uncertainty').value===''?null:Number($('uncertainty').value),reviewer:$('reviewer').value||null,review_note:$('note').value||null};}
+function pointsFor(id){return annotations[id]?.corners_xy||[]}
+function reviewed(a){return a?.status==='verified_absent'?!!a.reviewer&&!!a.review_note:a?.status==='verified_present'&&!!a.reviewer&&a.corners_xy?.length===4&&new Set(a.verified_patch_ids||[]).size===24&&a.annotation_uncertainty_px!==null&&a.annotation_uncertainty_px!==undefined}
+function loadFields(){const id=key(images[current]),a=annotations[id]||{};$('status').value=a.status||'pending';$('rotation').value=String(a.orientation?.rotation_clockwise_degrees??0);$('mirror').checked=!!a.orientation?.mirror_horizontal;$('uncertainty').value=a.annotation_uncertainty_px??'';$('reviewer').value=a.reviewer||'';$('note').value=a.review_note||'';const checks=new Set(a.verified_patch_ids||[]);$('patches').innerHTML=PATCHES.map(x=>`<label><input type="checkbox" value="${x}" ${checks.has(x)?'checked':''}>${x}</label>`).join('');$('points').innerHTML=pointsFor(id).map((p,i)=>`<li class="point">P${i+1}: ${p[0].toFixed(1)}, ${p[1].toFixed(1)}</li>`).join('');$('showOverlay').disabled=!reviewed(a);$('overlay').hidden=true;}
+function render(){if(!images.length)return;const f=images[current],id=key(f),url=URL.createObjectURL(f);const img=new Image();img.onload=()=>{bitmap=img;const maxW=Math.max(400,document.querySelector('.canvasbox').clientWidth-20),maxH=window.innerHeight*.68;scale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,1);canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.style.width=`${img.naturalWidth*scale}px`;canvas.style.height=`${img.naturalHeight*scale}px`;ctx.drawImage(img,0,0);drawManual();URL.revokeObjectURL(url)};img.src=url;$('source').src=URL.createObjectURL(f);const ov=overlayMap.get(stem(f.name));$('overlay').src=ov?URL.createObjectURL(ov):'';loadFields();$('counter').textContent=`${current+1} / ${images.length} · ${f.name}`;$('thumbs').querySelectorAll('.thumb').forEach((x,i)=>x.classList.toggle('current',i===current));}
+function drawManual(){if(!bitmap)return;ctx.drawImage(bitmap,0,0);const pts=pointsFor(key(images[current]));if(pts.length>1){ctx.strokeStyle='#00ff83';ctx.lineWidth=Math.max(3,canvas.width/1400);ctx.beginPath();ctx.moveTo(...pts[0]);for(const p of pts.slice(1))ctx.lineTo(...p);if(pts.length===4)ctx.closePath();ctx.stroke();pts.forEach((p,i)=>{ctx.fillStyle='#00ff83';ctx.beginPath();ctx.arc(p[0],p[1],Math.max(8,canvas.width/500),0,Math.PI*2);ctx.fill();ctx.fillStyle='#000';ctx.fillText(String(i+1),p[0]-3,p[1]+4)})}}
+function buildThumbs(){const box=$('thumbs');box.innerHTML='';images.forEach((f,i)=>{const card=document.createElement('div');card.className='thumb';card.innerHTML=`<img><small>${String(i+1).padStart(2,'0')} · ${f.name}</small><small class="thumbstatus">Pending</small>`;card.querySelector('img').src=URL.createObjectURL(f);card.onclick=()=>{saveCurrent();current=i;render()};box.append(card)});}
+async function hash(file){const bytes=await file.arrayBuffer(),sum=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(sum)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+$('images').onchange=()=>{images=[...$('images').files].filter(f=>/\.(jpe?g|png|tiff?)$/i.test(f.name)).sort((a,b)=>key(a).localeCompare(key(b)));annotations={};current=0;buildThumbs();render();$('loadmsg').textContent=`Loaded ${images.length} images. Select overlays too; work is saved only when you download JSON.`};
+$('overlays').onchange=()=>{overlayMap.clear();for(const f of $('overlays').files)overlayMap.set(stem(f.name),f);if(images.length)render()};
+canvas.onclick=e=>{if(!images.length)return;const r=canvas.getBoundingClientRect(),p=[(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height],id=key(images[current]);const pts=[...pointsFor(id)];if(pts.length<4)pts.push(p);annotations[id]={...(annotations[id]||{}),corners_xy:pts};loadFields();drawManual()};
+['status','rotation','mirror','uncertainty','reviewer','note'].forEach(id=>$(id).onchange=()=>saveCurrent());
+$('prev').onclick=()=>{if(current>0){saveCurrent();current--;render()}};$('next').onclick=()=>{if(current<images.length-1){saveCurrent();current++;render()}};$('undo').onclick=()=>{const id=key(images[current]);annotations[id]={...(annotations[id]||{}),corners_xy:pointsFor(id).slice(0,-1)};loadFields();drawManual()};$('clear').onclick=()=>{const id=key(images[current]);annotations[id]={...(annotations[id]||{}),corners_xy:[]};loadFields();drawManual()};
+$('showOverlay').onclick=()=>{if(!images.length)return;saveCurrent();if(!reviewed(annotations[key(images[current])]))return;$('overlay').hidden=false};
+$('save').onclick=async()=>{if(!images.length)return;saveCurrent();for(const f of images){const id=key(f);if(!annotations[id])annotations[id]={image_id:`imai-${String(images.indexOf(f)+1).padStart(2,'0')}`,path:id,status:'pending',corners_xy:[],verified_patch_ids:[]};if(!annotations[id].sha256)annotations[id].sha256=await hash(f)}const doc={schema_version:'1.0',dataset:'Imai CID:ICC',dataset_doi:'https://doi.org/10.18710/K7ZFM5',corner_definition:'Four patch-matrix boundary corners in selected canonical ColorChecker orientation, in order patch 1, patch 6, patch 24, patch 19.',reviewer:$('reviewer').value||null,images:Object.values(annotations).sort((a,b)=>a.path.localeCompare(b.path))};const blob=new Blob([JSON.stringify(doc,null,2)+'\n'],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='imai-cid-icc-manual-annotations.json';a.click();URL.revokeObjectURL(a.href);$('loadmsg').textContent=`Saved ${doc.images.length} image entries. Check that every image is verified or explicitly ambiguous.`};
+$('import').onclick=()=>$('jsonfile').click();$('jsonfile').onchange=async()=>{const f=$('jsonfile').files[0];if(!f)return;const doc=JSON.parse(await f.text());annotations=Object.fromEntries((doc.images||[]).map(x=>[x.path,x]));for(let i=0;i<images.length;i++)if(annotations[key(images[i])]){}render()};
+</script>
+</html>

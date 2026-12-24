@@ -95,6 +95,39 @@ python tools/benchmark_colorchecker_detection.py \
   --overlays datasets/acquired/imai-cid-icc/overlays
 ```
 
+## Precision Engineering: annotation and fixed split
+
+The original 43-image result above is the frozen baseline. It is preserved locally as `baseline-v1.json` with the original overlays and remains the baseline for every comparison. The new sampler can continue across patch failures and report failure counts for each of the 24 patch IDs; rerunning it does not change the historical baseline figures.
+
+Reanalysis with partial per-patch accounting still gives 36/43 detector candidates and 31/43 complete 24-patch extractions. Of the 36 candidates, one quadrilateral is geometrically degenerate and 35 reach patch sampling (840 patch attempts). Seven individual patch attempts fail:
+
+| Patch ID | Failed image count |
+| --- | ---: |
+| `moderate_red` | 1 |
+| `orange` | 1 |
+| `white` | 3 |
+| `yellow` | 2 |
+| All other patch IDs | 0 |
+
+Across those 840 valid-geometry patch attempts (120,960 interior sample locations), the latest diagnostic recorded 103,900 retained values, 4,831 code-255 clipped values, 12,211 MAD outliers, and 18 available values not retained because an insufficient-sample patch could not produce an estimate. These accounting totals include four partially sampled images, so they are not directly comparable to the earlier totals limited to 31 complete images.
+
+Before detector tuning, a label-independent, hash-ranked split was created and committed as [`datasets/imai-cid-icc-split-v1.json`](../datasets/imai-cid-icc-split-v1.json): 30 development images and 13 held-out images. The file hashes make accidental dataset-version drift visible. The split must not be changed after annotations or detector outcomes are examined. Candidate work is development-only; held-out scoring is deferred until the protocol and detector choice are frozen.
+
+Generate the local contact sheet and 43-image pending annotation template:
+
+```bash
+python tools/build_colorchecker_review.py \
+  datasets/acquired/imai-cid-icc/SampleScenesWithColorChecker \
+  datasets/acquired/imai-cid-icc/overlays \
+  datasets/acquired/imai-cid-icc/review --expected-count 43
+```
+
+Open `tools/manual_colorchecker_annotator.html` in a local browser, choose the source image folder and detector-overlay folder, then import `manual-annotations-template.json`. The contact sheet shows all original photos beside any detector overlay and includes stable image identifiers. The annotation canvas accepts clicks only on the original. Record four patch-matrix boundary corners in canonical patch order (1, 6, 24, 19), chart orientation, an uncertainty estimate, a reviewer ID, and a note. Mark each of the 24 patch identities individually after visually checking them. Mark absent and ambiguous cases explicitly. Export JSON after review; the browser does not send or upload image data.
+
+The benchmark report contains baseline detection and extraction outcomes. A new evaluator (`tools/evaluate_chart_annotations.py`) withholds whole-dataset precision/recall and geometry claims until each of the 43 entries is verified present/absent. A present label requires four finite corners, an orientation, uncertainty, reviewer ID, and all 24 individually checked patch IDs. It reports corner errors in pixels and normalized by image diagonal, patch ordering, and complete 24-patch extraction. Pending or ambiguous entries reduce annotation coverage and are not silently counted as misses.
+
+**Ground truth is not complete yet:** the generated template currently has 43 pending entries. The earlier four approximate corner notes are not substituted for the new reviewed annotations. Accordingly, precision, recall, complete-set geometric error, and held-out accuracy are not reported. No detector tuning has been performed against this split. The seven baseline detector misses and five incomplete extractions remain enumerated above; the new sampler now records per-patch failures instead of aborting the whole image at the first failed patch.
+
 ## Separate colorimetric validation track
 
 The [Karaimer–Brown Colorimetric Camera Dataset](https://karaimer.github.io/camera-color/) is described as paired camera-specific raw-RGB and calibrated linear ProPhoto RGB images, but the official project page does not state a data license. CHROMA has not downloaded it. See the [permission request draft](karaimer-brown-permission-request.md). Until the authors confirm rights and reference conditions, no colorimetric accuracy benchmark will be run with that dataset.
