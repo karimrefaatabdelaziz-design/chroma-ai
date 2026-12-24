@@ -13,6 +13,13 @@ def srgb_to_linear(rgb: np.ndarray) -> np.ndarray:
     return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
 
 
+def linear_to_srgb(rgb: np.ndarray) -> np.ndarray:
+    """Encode linear-light RGB as sRGB code values (without gamut clipping)."""
+    a = np.asarray(rgb, dtype=np.float64)
+    positive = np.maximum(a, 0.0)
+    return np.where(a <= 0.0031308, 12.92 * a, 1.055 * positive ** (1 / 2.4) - 0.055)
+
+
 def linear_to_xyz(rgb: np.ndarray) -> np.ndarray:
     return np.asarray(rgb, dtype=np.float64) @ SRGB_TO_XYZ.T
 
