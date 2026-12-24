@@ -28,27 +28,13 @@ def decide_grade(scene_linear_rgb: np.ndarray, *, neutral_mask: np.ndarray | Non
         raise ValueError("reference_gray_y must be finite and positive")
     y = linear_to_xyz(image)[..., 1]
 
+    anchor = None
+    if exposure_anchor_mask is not None:
+        anchor = _mask_pixels(image, exposure_anchor_mask, "exposure_anchor_mask")
+
     exposure = {"status": "abstained", "stops": 0.0, "confidence": 0.0,
                 "confidence_is_probability": False,
                 "explanation": "No user-marked known gray exposure anchor was supplied; scene brightness alone does not determine correct exposure."}
-    if exposure_anchor_mask is not None:
-        anchor = _mask_pixels(image, exposure_anchor_mask, "exposure_anchor_mask")
-        anchor_y = linear_to_xyz(anchor)[..., 1]
-        anchor_y = anchor_y[anchor_y > 0]
-        if not anchor_y.size:
-            raise ValueError("exposure anchor has no positive luminance")
-        observed = float(np.median(anchor_y))
-        raw_stops = math.log2(reference_gray_y / observed)
-        stops = max(-4.0, min(4.0, raw_stops))
-        log_y = np.log2(anchor_y)
-        mad = float(np.median(np.abs(log_y - np.median(log_y))))
-        support = min(1.0, len(anchor_y) / 64.0)
-        confidence = min(0.95, 0.2 + 0.75 * support * math.exp(-mad / 0.25))
-        exposure = {"status": "recommended", "stops": float(stops), "unclamped_stops": float(raw_stops),
-                    "measured_anchor_relative_y": observed, "target_anchor_relative_y": float(reference_gray_y),
-                    "confidence": float(confidence), "confidence_is_probability": False,
-                    "confidence_basis": {"positive_samples": int(len(anchor_y)), "log_luminance_mad_stops": mad},
-                    "explanation": f"Moves the user-marked gray anchor from median relative Y={observed:.6g} toward declared target Y={reference_gray_y:.6g}; clamped to ±4 stops."}
 
     lab = xyz_to_lab(linear_to_xyz(image))
     chroma = np.hypot(lab[..., 1], lab[..., 2])
@@ -86,6 +72,26 @@ def decide_grade(scene_linear_rgb: np.ndarray, *, neutral_mask: np.ndarray | Non
                           "median_candidate_lab_chroma": neutral_chroma_median,
                           "automatic_candidate_confidence_cap": 0.35 if not neutral_is_explicit else None},
                       "explanation": f"Equalizes median linear RGB in {evidence}, preserves geometric-mean channel level, and clamps each gain to [0.5, 2.0]."}
+
+    if anchor is not None:
+        gains_array = np.array([wb["linear_rgb_gains"][name] for name in ("red", "green", "blue")])
+        anchor_y = linear_to_xyz(anchor * gains_array)[..., 1]
+        anchor_y = anchor_y[anchor_y > 0]
+        if not anchor_y.size:
+            raise ValueError("exposure anchor has no positive luminance after white-balance gains")
+        observed = float(np.median(anchor_y))
+        raw_stops = math.log2(reference_gray_y / observed)
+        stops = max(-4.0, min(4.0, raw_stops))
+        log_y = np.log2(anchor_y)
+        mad = float(np.median(np.abs(log_y - np.median(log_y))))
+        support = min(1.0, len(anchor_y) / 64.0)
+        confidence = min(0.95, 0.2 + 0.75 * support * math.exp(-mad / 0.25))
+        exposure = {"status": "recommended", "stops": float(stops), "unclamped_stops": float(raw_stops),
+                    "measured_anchor_relative_y_after_white_balance": observed,
+                    "target_anchor_relative_y": float(reference_gray_y),
+                    "confidence": float(confidence), "confidence_is_probability": False,
+                    "confidence_basis": {"positive_samples": int(len(anchor_y)), "log_luminance_mad_stops": mad},
+                    "explanation": f"After applying the stated white-balance gains, moves the user-marked gray anchor from median relative Y={observed:.6g} toward declared target Y={reference_gray_y:.6g}; clamped to ±4 stops."}
 
     gains = wb["linear_rgb_gains"]
     settings = GradeSettings(exposure["stops"], gains["red"], gains["green"], gains["blue"])

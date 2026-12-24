@@ -48,10 +48,12 @@ For already decoded and explicitly transformed linear-sRGB-D65 frames, the v0.3 
 ```bash
 chroma auto-grade scene_linear_frame.npy --working-space linear-srgb-d65 \
   --neutral-mask neutral_mask.npy --exposure-anchor-mask gray_card_mask.npy \
-  --lut grade.cube --report grade.json
+  --validation-csv matched_patches.csv --lut grade.cube --report grade.json
 ```
 
-NumPy input is floating HxWx3 scene-linear RGB and masks are HxW boolean arrays. The command does not decode camera RAW/LOG. For named transforms, install `pip install -e '.[ocio]'` and use the explicit OCIO adapter in `chroma_ai.ocio` with a pinned configuration.
+NumPy input is floating HxWx3 scene-linear RGB and masks are HxW boolean arrays. The optional validation CSV requires matched `id,input_r,input_g,input_b,reference_r,reference_g,reference_b` sRGB patch values. Delta E only describes those supplied pairs. The command does not decode camera RAW/LOG. For named transforms, install `pip install -e '.[ocio]'` and use the explicit OCIO adapter in `chroma_ai.ocio` with a pinned configuration.
+
+Run `python examples/intelligence_demo.py` for a reproducible end-to-end software example. It prints the measured exposure decision, white-balance gains, generated LUT size, and patch validation summary. Its controlled synthetic fixture tests software behavior only; it is not physical footage, a measured chart, or evidence of camera or display accuracy.
 
 ## Color and measurement contract
 

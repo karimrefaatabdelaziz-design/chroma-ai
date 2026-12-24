@@ -24,6 +24,8 @@
 - [x] Decision record can produce the existing non-destructive sRGB technical LUT.
 - [x] Matched neutral reference-patch technical fit and objective colored-patch validation.
 - [x] Optional OpenColorIO named-transform adapter records configuration identity.
+- [x] CLI end-to-end scene analysis, technical decision, LUT generation, and optional matched-patch validation report.
+- [x] Regression coverage for exposure, white balance, confidence, invalid input, reference matching, and CLI artifacts.
 
 ## v0.4 — dependable inputs and camera transforms
 
