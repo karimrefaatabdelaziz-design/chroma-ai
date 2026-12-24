@@ -15,7 +15,17 @@
 - [x] CIEDE2000 / CIE76 patch summaries and published CIEDE2000 reference-pair tests.
 - [x] Synthetic controlled patch fixture; no physical chart accuracy claim.
 
-## v0.3 — dependable inputs and camera transforms
+## Shipped in v0.3 — first intelligence layer
+
+- [x] Audited capability map and documented layered architecture proposal.
+- [x] Scene-linear D65 luminance, dynamic-range, saturation, and neutral-candidate measurements.
+- [x] Exposure decision abstains without a marked known gray anchor; explicit confidence basis.
+- [x] Neutral-patch white-balance estimate with conservative candidate confidence.
+- [x] Decision record can produce the existing non-destructive sRGB technical LUT.
+- [x] Matched neutral reference-patch technical fit and objective colored-patch validation.
+- [x] Optional OpenColorIO named-transform adapter records configuration identity.
+
+## v0.4 — dependable inputs and camera transforms
 
 - [ ] ICC profile inspection and validated transforms, including Display P3.
 - [ ] Rec. 709 / Rec. 2020 transfer functions and explicit limited/full-range video decoding.
@@ -23,7 +33,7 @@
 - [ ] Temporal consistency over extracted video frames, with scene-cut detection.
 - [ ] Reference chart workflow and reproducible benchmark images.
 
-## v0.4 — grading assistance
+## v0.5 — grading assistance
 
 - [ ] Skin-region analysis with user-confirmed masks and hue-line deviation.
 - [ ] Gamut mapping and vectorscope / waveform summaries.
@@ -36,7 +46,7 @@
 - [ ] DaVinci Resolve integration through a documented, versioned interchange layer.
 - [ ] GUI, batch processing, GPU acceleration, and validated video pipeline.
 
-RAW/LOG decode, camera-specific transforms, ACES, DaVinci Wide Gamut, Rec.709 video transfer handling, scene-referred exposure, perceptual gamut mapping, shot matching, and physical chart capture validation remain unimplemented. Each needs authoritative transform data and camera/reference test material before it can be called supported.
+RAW/LOG decode, bundled camera-specific transforms, ACES/DaVinci Wide Gamut presets, Rec.709 video range handling, scene-referred processing beyond linear sRGB, perceptual gamut mapping, shot matching, and physical chart capture validation remain unimplemented. The OCIO adapter can execute transforms from an external config but does not certify the config's provenance or correctness. Each feature needs authoritative transform data and camera/reference test material before it can be called supported.
 
 ## Release gates
 
