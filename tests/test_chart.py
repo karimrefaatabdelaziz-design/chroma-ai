@@ -1,0 +1,182 @@
+import csv
+import json
+import sys
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from chroma_ai.chart import PATCH_IDS, compare_patch_xyz, compare_rgb_patches, detect_colorchecker24, extract_colorchecker24, patch_diagnostics
+from chroma_ai.cli import main
+from chroma_ai.color import linear_to_xyz, srgb_to_linear
+from chroma_ai.lut import GradeSettings, write_cube
+from tools.prepare_real_dataset import inspect_dataset
+
+
+def make_chart():
+    tile = 24
+    chart = np.zeros((4 * tile, 6 * tile, 3), dtype=np.uint8)
+    rgb = []
+    for index in range(24):
+        if index >= 18:
+            neutral = index - 18
+            value = np.array([225 - neutral * 24, 220 - neutral * 23, 215 - neutral * 22], dtype=np.uint8)
+        else:
+            value = np.array([30 + index * 7, 40 + index * 5, 50 + index * 4], dtype=np.uint8)
+        row, column = divmod(index, 6)
+        chart[row * tile:(row + 1) * tile, column * tile:(column + 1) * tile] = value
+        rgb.append(value / 255.0)
+    return chart, np.asarray(rgb)
+
+
+def make_detector_chart():
+    swatches = np.array([
+        [115, 82, 68], [194, 150, 130], [98, 122, 157], [87, 108, 67], [133, 128, 177], [103, 189, 170],
+        [214, 126, 44], [80, 91, 166], [193, 90, 99], [94, 60, 108], [157, 188, 64], [224, 163, 46],
+        [56, 61, 150], [70, 148, 73], [175, 54, 60], [231, 199, 31], [187, 86, 149], [8, 133, 161],
+        [243, 243, 242], [200, 200, 200], [160, 160, 160], [122, 122, 121], [85, 85, 85], [52, 52, 52],
+    ], dtype=np.uint8).reshape(4, 6, 3)
+    image = np.full((220, 340, 3), 30, dtype=np.uint8)
+    for row in range(4):
+        for column in range(6):
+            y, x = 40 + row * 32, 40 + column * 42
+            image[y:y + 28, x:x + 38] = swatches[row, column]
+    return image
+
+
+def test_opencv_mcc_detects_classic_24_and_returns_canonical_corners():
+    image = np.rot90(make_detector_chart()).copy()
+    result = detect_colorchecker24(image)
+    corners = result["corners"]
+    assert result["detector"].startswith("OpenCV contrib mcc")
+    assert corners.shape == (4, 2)
+    sampled = extract_colorchecker24(image, corners)
+    assert sampled["patch_values"][0] == pytest.approx([115, 82, 68], abs=2)
+    assert sampled["patch_values"][-1] == pytest.approx([52, 52, 52], abs=2)
+
+
+def test_mad_filter_removes_nonclipped_reflection_outlier():
+    chart, _ = make_chart()
+    chart[10, 10] = [250, 250, 250]
+    corners = np.array([[0, 0], [chart.shape[1] - 1, 0],
+                        [chart.shape[1] - 1, chart.shape[0] - 1], [0, chart.shape[0] - 1]])
+    result = extract_colorchecker24(chart, corners, samples_per_axis=12)
+    assert result["patch_quality"][0]["outlier_samples"] == 1
+
+
+def test_chart_extraction_samples_central_patch_interiors_and_rejects_outliers():
+    chart, expected = make_chart()
+    chart[10, 10] = [255, 255, 255]  # isolated clipped specular-like outlier inside first patch
+    corners = np.array([[0, 0], [chart.shape[1] - 1, 0],
+                        [chart.shape[1] - 1, chart.shape[0] - 1], [0, chart.shape[0] - 1]])
+    result = extract_colorchecker24(chart, corners, samples_per_axis=12, clip_ceiling=255)
+    assert result["patch_ids"] == list(PATCH_IDS)
+    assert np.allclose(result["patch_values"][1:] / 255.0, expected[1:], atol=0.0)
+    assert result["patch_quality"][0]["clipped_samples"] == 1
+    assert result["patch_quality"][0]["retained_samples"] == 143
+    assert result["sampling"]["input_scale_preserved"] is True
+
+
+def test_chart_extraction_rejects_invalid_corners_and_insufficient_valid_samples():
+    image = np.ones((40, 60, 3), dtype=float) * 0.4
+    with pytest.raises(ValueError, match="four finite"):
+        extract_colorchecker24(image, np.zeros((3, 2)))
+    with pytest.raises(ValueError, match="convex quadrilateral"):
+        extract_colorchecker24(image, np.array([[0, 0], [30, 30], [0, 30], [30, 0]]))
+    image[:20, :20] = 1.0
+    corners = np.array([[0, 0], [59, 0], [59, 39], [0, 39]])
+    with pytest.raises(ValueError, match="too few usable"):
+        extract_colorchecker24(image, corners, clip_ceiling=1.0, minimum_samples=12)
+
+
+def test_chart_patch_diagnostics_are_explicitly_proxy_measurements():
+    _, values = make_chart()
+    report = patch_diagnostics(values, encoding="srgb-d65")
+    assert report["white_balance_proxy"]["method"].startswith("neutral-patch")
+    assert report["tonal_response"]["interpretation"].startswith("measured output")
+    assert report["tonal_response"]["neutral_patch_relative_y"][-1] < report["tonal_response"]["neutral_patch_relative_y"][0]
+
+
+def test_xyz_comparison_reports_declared_conditions_and_zero_for_identical_values():
+    xyz = np.array([[0.2, 0.3, 0.1], [0.8, 0.7, 0.4]])
+    report = compare_patch_xyz(xyz, xyz, reference_white_xyz=np.array([0.95047, 1.0, 1.08883]),
+                               illuminant="CIE D65", observer="CIE 1931 2 degree",
+                               patch_ids=["a", "b"], provenance="measured reference batch 123")
+    assert report["same_colorimetric_conditions_declared"] is True
+    assert report["mean_delta_e_2000"] == pytest.approx(0.0, abs=1e-12)
+    assert report["p95_delta_e_2000"] == pytest.approx(0.0, abs=1e-12)
+    assert report["chromaticity"]["mean_delta_xy"] == pytest.approx(0.0, abs=1e-12)
+    with pytest.raises(ValueError, match="provenance"):
+        compare_patch_xyz(xyz, xyz, reference_white_xyz=np.array([1.0, 1.0, 1.0]),
+                          illuminant="D65", observer="2 degree", provenance="")
+    with pytest.raises(ValueError, match="D65 / CIE 1931 2 degree"):
+        compare_rgb_patches(np.array([[0.5, 0.5, 0.5]]), np.array([[0.2, 0.2, 0.2]]),
+                            encoding="srgb-d65", illuminant="CIE A", observer="CIE 1931 2 degree",
+                            provenance="test")
+    black = compare_patch_xyz(np.zeros((1, 3)), np.zeros((1, 3)), reference_white_xyz=np.array([1, 1, 1]),
+                              illuminant="D65", observer="2 degree", patch_ids=["black"], provenance="reference")
+    json.dumps(black, allow_nan=False)
+    assert black["chromaticity"]["patches"][0]["measured_xy"] is None
+
+
+def test_chart_cli_samples_and_compares_with_lut_only_on_declared_held_out_patches(tmp_path, monkeypatch, capsys):
+    chart, rgb = make_chart()
+    image_path, corners_path = tmp_path / "chart.png", tmp_path / "corners.json"
+    Image.fromarray(chart).save(image_path)
+    corners_path.write_text(json.dumps([[0, 0], [chart.shape[1] - 1, 0],
+                                        [chart.shape[1] - 1, chart.shape[0] - 1], [0, chart.shape[0] - 1]]))
+    samples_path, reference_path = tmp_path / "samples.json", tmp_path / "references.csv"
+    monkeypatch.setattr(sys, "argv", ["chroma", "chart-sample", str(image_path), "--corners", str(corners_path),
+        "--encoding", "srgb-d65", "--code-value-maximum", "255", "--clip-ceiling", "255", "--output", str(samples_path)])
+    main()
+    capsys.readouterr()
+
+    xyz = linear_to_xyz(srgb_to_linear(rgb))
+    with reference_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["patch_id", "reference_x", "reference_y", "reference_z"])
+        for patch_id, color in zip(PATCH_IDS, xyz):
+            writer.writerow([patch_id, *color])
+    lut_path = tmp_path / "identity.cube"
+    write_cube(lut_path, GradeSettings(), size=3)
+    preview_path = tmp_path / "before-after.png"
+    original = np.asarray(Image.open(image_path)).copy()
+    monkeypatch.setattr(sys, "argv", ["chroma", "chart-compare", str(samples_path), str(reference_path),
+        "--white-xyz", "0.95047", "1.0", "1.08883", "--illuminant", "CIE D65",
+        "--observer", "CIE 1931 2 degree", "--provenance", "declared D65 reference test table",
+        "--lut", str(lut_path), "--fit-patch-ids", "dark_skin", "--preview-output", str(preview_path)])
+    main()
+    report = json.loads(capsys.readouterr().out)
+    assert report["fit_patch_ids_excluded_from_evaluation"] == ["dark_skin"]
+    assert len(report["evaluation_patch_ids"]) == 23
+    assert report["before"]["mean_delta_e_2000"] == pytest.approx(0.0, abs=0.0001)
+    assert report["after"]["mean_delta_e_2000"] == pytest.approx(0.0, abs=0.0001)
+    assert report["change"]["mean_delta_e_reduced"] is False
+    assert Image.open(preview_path).size == (chart.shape[1] * 2, chart.shape[0])
+    assert np.array_equal(np.asarray(Image.open(image_path)), original)
+
+
+def test_chart_after_comparison_requires_disjoint_fit_declaration(tmp_path, monkeypatch):
+    samples = {"input_encoding": "srgb-d65", "patch_ids": ["a"], "patch_values": [[0.2, 0.2, 0.2]]}
+    samples_path, reference_path = tmp_path / "samples.json", tmp_path / "reference.csv"
+    samples_path.write_text(json.dumps(samples))
+    reference_path.write_text("patch_id,reference_x,reference_y,reference_z\na,0.03,0.03,0.03\n")
+    monkeypatch.setattr(sys, "argv", ["chroma", "chart-compare", str(samples_path), str(reference_path),
+        "--white-xyz", "0.95047", "1", "1.08883", "--illuminant", "D65", "--observer", "2 degree",
+        "--provenance", "reference", "--lut", str(tmp_path / "missing.cube")])
+    with pytest.raises(ValueError, match="fit-patch-ids"):
+        main()
+
+
+def test_dataset_lock_records_hashes_without_copying_or_claiming_rights(tmp_path):
+    source = tmp_path / "local-data"
+    source.mkdir()
+    image_path = source / "sample.png"
+    Image.fromarray(np.zeros((8, 10, 3), dtype=np.uint8)).save(image_path)
+    manifest = inspect_dataset("gehler-shi-2010", source, image_count=1)
+    assert manifest["image_or_raw_file_count"] == 1
+    assert len(manifest["files"][0]["sha256"]) == 64
+    assert manifest["reuse_authorized_by_this_manifest"] is False
+    assert manifest["files"][0]["image"] == {"width": 10, "height": 8, "mode": "RGB", "icc_profile_present": False}
+    with pytest.raises(ValueError, match="expected 568"):
+        inspect_dataset("gehler-shi-2010", source, image_count=568)

@@ -24,9 +24,13 @@ def linear_to_xyz(rgb: np.ndarray) -> np.ndarray:
     return np.asarray(rgb, dtype=np.float64) @ SRGB_TO_XYZ.T
 
 
-def xyz_to_lab(xyz: np.ndarray) -> np.ndarray:
-    """Convert D65 XYZ (Y=1 reference) to CIE Lab using the CIE piecewise f."""
-    t = np.asarray(xyz, dtype=np.float64) / D65
+def xyz_to_lab(xyz: np.ndarray, white_xyz: np.ndarray = D65) -> np.ndarray:
+    """Convert XYZ to CIE Lab using the declared reference white (same XYZ scale)."""
+    values = np.asarray(xyz, dtype=np.float64)
+    white = np.asarray(white_xyz, dtype=np.float64)
+    if values.shape[-1] != 3 or white.shape != (3,) or not np.isfinite(values).all() or not np.isfinite(white).all() or np.any(white <= 0):
+        raise ValueError("XYZ and reference white must be finite triples with positive white components")
+    t = values / white
     d = 6 / 29
     f = np.where(t > d**3, np.cbrt(t), t / (3 * d**2) + 4 / 29)
     x, y, z = np.moveaxis(f, -1, 0)

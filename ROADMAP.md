@@ -27,6 +27,17 @@
 - [x] CLI end-to-end scene analysis, technical decision, LUT generation, and optional matched-patch validation report.
 - [x] Regression coverage for exposure, white balance, confidence, invalid input, reference matching, and CLI artifacts.
 
+## Current milestone — Real-World Color Validation foundations (Phase 1 and Phase 2)
+
+- [x] Audit source availability, processing variants, citation requirements, and visible license status for Gehler, Shi/Funt, and X-Rite/Colour Science chart data.
+- [x] Keep third-party payloads out of Git and add a local SHA-256 dataset inventory workflow.
+- [x] Detect ColorChecker Classic 24 with OpenCV MCC or accept annotated chart corners.
+- [x] Extract central patch interiors with clipping/outlier rejection and per-patch quality counts.
+- [x] Report declared-condition XYZ/Lab CIEDE2000, chromaticity, neutral balance, and neutral tonal response.
+- [x] Support before/after evaluation of a precomputed LUT with declared fit IDs excluded from evaluation, plus a non-destructive visual comparison.
+- [ ] Clear dataset rights, acquire and hash-lock a precise dataset version, then run a camera/illuminant benchmark with independent splits.
+- [ ] Validate detection/extraction on licensed real camera images and measure failure rates across chart poses, glare, and cameras.
+
 ## v0.4 — dependable inputs and camera transforms
 
 - [ ] ICC profile inspection and validated transforms, including Display P3.

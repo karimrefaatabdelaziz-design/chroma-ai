@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "policy": "Dataset payloads are not included. Automatic retrieval is disabled until the source terms explicitly permit the intended use.",
+  "datasets": {
+    "gehler-original-2008": {
+      "title": "ColorChecker Original Dataset (Gehler et al., 2008)",
+      "images": 568,
+      "cameras": ["Canon EOS-1D", "Canon EOS-5D"],
+      "assets": ["camera RAW", "camera-software rendered RGB/TIFF"],
+      "source": "https://www.colorconstancy.org/evaluation/datasets/index.html",
+      "original_source": "https://www.kyb.mpg.de/bs/people/pgehler/colour/index.html",
+      "license_status": "not-explicitly-stated-on-reviewed-dataset-pages",
+      "download_enabled": false,
+      "citation": "P. Gehler, C. Rother, A. Blake, T. Minka, and T. Sharp, Bayesian Color Constancy Revisited, CVPR 2008."
+    },
+    "gehler-shi-2010": {
+      "title": "Shi and Funt re-processing of Gehler ColorChecker dataset",
+      "images": 568,
+      "assets": ["12-bit lossless PNG camera RGB", "per-image chart coordinates", "measured illuminant files"],
+      "source": "https://www.cs.sfu.ca/~colour/data/shi_gehler/",
+      "license_status": "citation-requested; no explicit reuse license found on reviewed page",
+      "download_enabled": false,
+      "processing_notes": ["linear gamma=1 camera RGB, not sRGB", "black-level subtraction is required; 129 for Canon 5D and 0 for Canon 1D per source page", "illuminant estimate derives from the brightest usable achromatic patch and is not a per-patch spectral reference"],
+      "citation": "L. Shi and B. Funt, Re-processed Version of the Gehler Color Constancy Dataset of 568 Images; cite also Gehler et al., CVPR 2008."
+    },
+    "colour-science-colorchecker-specs-3245895": {
+      "title": "New Color Specifications for ColorChecker SG and Classic Charts (X-Rite, 2016)",
+      "record": "https://doi.org/10.5281/zenodo.3245895",
+      "assets": ["ColorChecker24 measurements before and after November 2014", "ColorChecker SG measurements before and after November 2014"],
+      "license_status": "record rights field did not expose an explicit license in the reviewed metadata; treat as not cleared",
+      "download_enabled": false,
+      "citation": "X-Rite. (2019). New Color Specifications for ColorChecker SG and Classic Charts - X-Rite (2016), Version 1.0.0, Zenodo. https://doi.org/10.5281/zenodo.3245895"
+    }
+  }
+}

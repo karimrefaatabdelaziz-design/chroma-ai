@@ -16,6 +16,7 @@ classifiers = ["Development Status :: 3 - Alpha", "License :: OSI Approved :: MI
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 ocio = ["opencolorio>=2.4"]
+chart = ["opencv-contrib-python-headless>=4.10,<5"]
 
 [project.scripts]
 chroma = "chroma_ai.cli:main"

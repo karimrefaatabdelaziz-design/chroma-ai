@@ -55,6 +55,21 @@ NumPy input is floating HxWx3 scene-linear RGB and masks are HxW boolean arrays.
 
 Run `python examples/intelligence_demo.py` for a reproducible end-to-end software example. It prints the measured exposure decision, white-balance gains, generated LUT size, and patch validation summary. Its controlled synthetic fixture tests software behavior only; it is not physical footage, a measured chart, or evidence of camera or display accuracy.
 
+## Real-world ColorChecker validation (initial pipeline)
+
+The chart workflow can detect a ColorChecker Classic 24 with the OpenCV MCC detector or use supplied chart corners, sample patch interiors robustly, and compare declared XYZ references under explicit conditions. Install `pip install -e '.[chart]'` for automatic detection. See [dataset rights, provenance, and workflow](docs/real-world-validation.md) before acquiring any third-party images.
+
+```bash
+chroma chart-sample frame.png --encoding srgb-d65 --output samples.json
+chroma chart-compare samples.json references-d65.csv \
+  --white-xyz 0.95047 1.0 1.08883 --illuminant "CIE D65" \
+  --observer "CIE 1931 2 degree" --provenance "chart model/batch and reference citation"
+```
+
+`chart-sample` preserves source channel values during patch extraction. For 12-bit values stored in 16-bit PNG, pass `--code-value-maximum 4095`; state the actual source encoding. `chart-compare` only converts sRGB-D65 or linear-sRGB-D65 observations. A supplied correction LUT requires declared fit patch IDs and excludes those IDs from evaluation. The tool does not decode RAW/LOG or infer a camera transform.
+
+For a declared independent fit set, `chart-compare` can also create a side-by-side sRGB preview with `--lut correction.cube --fit-patch-ids neutral_8,neutral_6_5,neutral_5 --preview-output before-after.png`. The original image is never changed.
+
 ## Color and measurement contract
 
 The input encoding must be declared correctly. `srgb` is implemented; other color-space names are recorded but rejected until transforms are implemented. Embedded ICC profiles are not silently interpreted. Luminance is relative linear-light Y, not scene-referred absolute cd/m². Clipping thresholds and the exposure target are documented heuristics, not universal grading standards. Estimates and recommendations carry explanatory text and must not be treated as facts.
