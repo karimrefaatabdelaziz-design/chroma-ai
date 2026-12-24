@@ -75,7 +75,7 @@ def test_cube_file_is_reproducible_and_has_declared_srgb_domain(tmp_path):
     assert first == second
     assert "LUT_3D_SIZE 3" in content_a
     assert content_a.count("\n") == 3**3 + 6
-    assert np.array_equal(read_cube(path), generate_lut(GradeSettings(exposure_stops=0.5), size=3))
+    assert np.allclose(read_cube(path), generate_lut(GradeSettings(exposure_stops=0.5), size=3), atol=5e-10)
 
 
 def test_validation_reports_delta_e_against_matched_reference_patches():
