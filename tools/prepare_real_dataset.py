@@ -58,6 +58,8 @@ def inspect_dataset(dataset_id: str, source_dir: Path, *, image_count: int | Non
     return {"schema_version": "1.0", "dataset_id": dataset_id, "title": record["title"],
             "source": record.get("source", record.get("record")), "citation": record["citation"],
             "license_status_at_catalog_review": record["license_status"],
+            "license": record.get("license"),
+            "manifest_is_not_a_license_grant": True,
             "reuse_authorized_by_this_manifest": False,
             "source_directory_label": root.name,
             "created_utc": datetime.now(timezone.utc).isoformat(),

@@ -10,6 +10,8 @@ from chroma_ai.chart import PATCH_IDS, compare_patch_xyz, compare_rgb_patches, d
 from chroma_ai.cli import main
 from chroma_ai.color import linear_to_xyz, srgb_to_linear
 from chroma_ai.lut import GradeSettings, write_cube
+from tools.acquire_imai_cid_icc import inspect_metadata, safe_extract
+from tools.benchmark_colorchecker_detection import corner_error_pixels
 from tools.prepare_real_dataset import inspect_dataset
 
 
@@ -180,3 +182,33 @@ def test_dataset_lock_records_hashes_without_copying_or_claiming_rights(tmp_path
     assert manifest["files"][0]["image"] == {"width": 10, "height": 8, "mode": "RGB", "icc_profile_present": False}
     with pytest.raises(ValueError, match="expected 568"):
         inspect_dataset("gehler-shi-2010", source, image_count=568)
+
+
+def test_real_benchmark_corner_error_is_order_invariant_and_reports_pixel_error():
+    manual = np.array([[10, 20], [110, 20], [110, 80], [10, 80]], dtype=float)
+    automatic = manual[[2, 3, 0, 1]] + np.array([3, 4])
+    report = corner_error_pixels(automatic, manual)
+    assert report["mean_corner_error_px"] == pytest.approx(5.0)
+    assert report["max_corner_error_px"] == pytest.approx(5.0)
+    with pytest.raises(ValueError, match="four finite"):
+        corner_error_pixels(automatic[:3], manual)
+
+
+def test_imai_acquisition_requires_live_cc0_metadata_and_rejects_archive_path_escape(tmp_path):
+    metadata = {"data": {"latestVersion": {"license": {"rightsIdentifier": "CC0-1.0"}, "files": [
+        {"restricted": False, "dataFile": {"filename": "ImaiCCDataset.zip", "id": 245631,
+                                              "filesize": 257406537, "md5": "d68a6fa909c61608c1e50aa2eb233a59"}}
+    ]}}}
+    license_info, archive = inspect_metadata(metadata)
+    assert license_info["rightsIdentifier"] == "CC0-1.0"
+    assert archive["id"] == 245631
+    metadata["data"]["latestVersion"]["license"]["rightsIdentifier"] = ""
+    with pytest.raises(ValueError, match="not CC0-1.0"):
+        inspect_metadata(metadata)
+
+    import zipfile
+    archive_path = tmp_path / "unsafe.zip"
+    with zipfile.ZipFile(archive_path, "w") as bundle:
+        bundle.writestr("../outside.txt", "no")
+    with pytest.raises(ValueError, match="unsafe archive member path"):
+        safe_extract(archive_path, tmp_path / "extracted")

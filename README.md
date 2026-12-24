@@ -55,7 +55,7 @@ NumPy input is floating HxWx3 scene-linear RGB and masks are HxW boolean arrays.
 
 Run `python examples/intelligence_demo.py` for a reproducible end-to-end software example. It prints the measured exposure decision, white-balance gains, generated LUT size, and patch validation summary. Its controlled synthetic fixture tests software behavior only; it is not physical footage, a measured chart, or evidence of camera or display accuracy.
 
-## Real-world ColorChecker validation (initial pipeline)
+## Real-world ColorChecker validation
 
 The chart workflow can detect a ColorChecker Classic 24 with the OpenCV MCC detector or use supplied chart corners, sample patch interiors robustly, and compare declared XYZ references under explicit conditions. Install `pip install -e '.[chart]'` for automatic detection. See [dataset rights, provenance, and workflow](docs/real-world-validation.md) before acquiring any third-party images.
 
@@ -69,6 +69,8 @@ chroma chart-compare samples.json references-d65.csv \
 `chart-sample` preserves source channel values during patch extraction. For 12-bit values stored in 16-bit PNG, pass `--code-value-maximum 4095`; state the actual source encoding. `chart-compare` only converts sRGB-D65 or linear-sRGB-D65 observations. A supplied correction LUT requires declared fit patch IDs and excludes those IDs from evaluation. The tool does not decode RAW/LOG or infer a camera transform.
 
 For a declared independent fit set, `chart-compare` can also create a side-by-side sRGB preview with `--lut correction.cube --fit-patch-ids neutral_8,neutral_6_5,neutral_5 --preview-output before-after.png`. The original image is never changed.
+
+The first real-image detection benchmark uses the 43 CC0 Imai CID:ICC JPEG photographs. Reproduce local acquisition and per-image detection overlays with `python tools/acquire_imai_cid_icc.py`; the dataset and overlays stay in the ignored `datasets/acquired/` directory. Results and scientific limits are documented in the [Imai benchmark report](docs/imai-cid-icc-benchmark.md). It measures chart detection/extraction only; it does not establish absolute color accuracy. The Karaimer–Brown colorimetric dataset is not acquired until the authors clarify its reuse terms; see the [permission request draft](docs/karaimer-brown-permission-request.md).
 
 ## Color and measurement contract
 

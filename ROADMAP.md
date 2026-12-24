@@ -35,8 +35,12 @@
 - [x] Extract central patch interiors with clipping/outlier rejection and per-patch quality counts.
 - [x] Report declared-condition XYZ/Lab CIEDE2000, chromaticity, neutral balance, and neutral tonal response.
 - [x] Support before/after evaluation of a precomputed LUT with declared fit IDs excluded from evaluation, plus a non-destructive visual comparison.
-- [ ] Clear dataset rights, acquire and hash-lock a precise dataset version, then run a camera/illuminant benchmark with independent splits.
-- [ ] Validate detection/extraction on licensed real camera images and measure failure rates across chart poses, glare, and cameras.
+- [x] Verify and acquire the CC0 Imai CID:ICC archive locally; verify official MD5 and record archive/image SHA-256 plus metadata without committing payloads.
+- [x] Benchmark automatic detection and 24-cell extraction across all 43 real JPEG photographs; preserve per-image outcomes and local overlays.
+- [x] Add a four-image manual geometry/orientation review with reported annotation uncertainty and geometric errors.
+- [ ] Build a larger independently annotated geometry set across all 43 images, including agreed annotation protocol and inter-reviewer checks.
+- [ ] Establish author-approved access and documented reference conditions for Karaimer–Brown Colorimetric Camera data before colorimetric validation.
+- [ ] Measure actual colorimetric accuracy against suitable measured reference values using camera-aware transforms and independent held-out samples.
 
 ## v0.4 — dependable inputs and camera transforms
 

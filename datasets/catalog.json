@@ -2,6 +2,30 @@
   "schema_version": "1.0",
   "policy": "Dataset payloads are not included. Automatic retrieval is disabled until the source terms explicitly permit the intended use.",
   "datasets": {
+    "imai-cid-icc": {
+      "title": "Colourlab Image Database: Imai's ColorCheckers (CID:ICC)",
+      "images": 43,
+      "assets": ["JPEG photographs containing ColorChecker Mini targets"],
+      "source": "https://doi.org/10.18710/K7ZFM5",
+      "official_download": "https://dataverse.no/api/access/datafile/245631",
+      "license_status": "CC0-1.0 verified on DataverseNO dataset record, version 1",
+      "license": "CC0 1.0 Universal Public Domain Dedication",
+      "download_enabled": true,
+      "archive_bytes": 257406537,
+      "archive_md5": "d68a6fa909c61608c1e50aa2eb233a59",
+      "citation": "Garcia Capel, L. E., & Hardeberg, J. Y. (2014). Colourlab Image Database: Imai's ColorCheckers (CID:ICC) [Dataset]. The 22nd Color and Imaging Conference (CIC), IS&T. https://doi.org/10.18710/K7ZFM5. Related paper: Garcia Capel, L. E., & Hardeberg, J. Y. (2014). Automatic Color Reference Target Detection. Color and Imaging Conference, 22(1), 119-124. https://doi.org/10.2352/CIC.2014.22.1.art00020",
+      "scientific_scope": "Real-world chart detection and patch extraction only; JPEG renderings are not RAW or a camera-independent colorimetric reference."
+    },
+    "karaimer-brown-colorimetric-camera": {
+      "title": "Colorimetric Camera Dataset (Karaimer and Brown, CVPR 2018)",
+      "images": 700,
+      "assets": ["camera-specific raw-RGB images", "paired colorimetrically calibrated linear ProPhoto RGB images"],
+      "source": "https://karaimer.github.io/camera-color/",
+      "license_status": "no explicit reuse license found on official project page; author permission required before download/use",
+      "download_enabled": false,
+      "citation": "H. C. Karaimer and M. S. Brown, Improving Color Reproduction Accuracy on Cameras, IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2018. https://doi.org/10.1109/CVPR.2018.00674",
+      "scientific_scope": "Potential colorimetric validation candidate; preserve the supplied camera-specific raw-RGB and linear ProPhoto RGB states separately."
+    },
     "gehler-original-2008": {
       "title": "ColorChecker Original Dataset (Gehler et al., 2008)",
       "images": 568,

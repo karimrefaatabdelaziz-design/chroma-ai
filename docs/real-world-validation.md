@@ -2,13 +2,34 @@
 
 ## Dataset audit and rights gate
 
-No third-party image or measurement payload is stored in this repository. The reviewed source pages establish that the data exist and provide citation instructions, but the ColorChecker Original and Shi pages do not state an explicit reuse license. Their public download links and citation requests are not treated as permission to redistribute or bundle the data. The Colour - Datasets software is BSD-3-Clause, but that license covers the package, not automatically the datasets it retrieves. Its documentation says dataset records carry their own licensing and can be marked “Other (Not Open)” when licensing is absent. The X-Rite ColorChecker Zenodo record's reviewed page did not expose an explicit license. All three entries are therefore marked not cleared in [the source catalog](../datasets/catalog.json), and no automatic download is enabled.
+No third-party image or measurement payload is committed to this repository. The ColorChecker Original and Shi pages do not state explicit reuse licenses; the X-Rite ColorChecker Zenodo record's reviewed page did not expose an explicit license. Their public download links are not treated as permission to redistribute or bundle data. The Colour - Datasets software is BSD-3-Clause, but its data records carry separate licensing. Imai CID:ICC is the exception: its DataverseNO record explicitly identifies CC0 1.0, so its archive is acquired only into an ignored local directory. The Karaimer–Brown data page has no reuse license, so those files are not acquired.
 
 | Dataset | Availability and content | Provenance and scientific caveats | Reviewed reuse state |
 | --- | --- | --- | --- |
 | Gehler et al. (2008) ColorChecker Original | 568 scenes from Canon EOS-1D and EOS-5D; camera RAW plus camera-software RGB/TIFF renderings and chart annotations are linked from the benchmark page. | The processed RGB/TIFF path is not equivalent to RAW. The benchmark records chart-derived illuminant ground truth; the chart cannot also be counted as an independent scene patch validation set without a held-out protocol. | Source page provides citation; no explicit reuse license found. Manual acquisition only after terms are checked. |
 | Shi and Funt reprocessing (2010) | 568 12-bit lossless PNG camera-RGB images, coordinate/illumination data, split into multiple large archives at SFU. | Source describes linear gamma=1 camera RGB, not sRGB; black offsets are 129 for Canon 5D and 0 for Canon 1D. Its illuminant reference is computed from a selected achromatic chart patch and is not spectral ground truth for all 24 patches. | Citation requested; no explicit reuse license found. Manual acquisition only after terms are checked. |
 | Colour Science Datasets record 3245895 | X-Rite ColorChecker Classic and SG measurements, before/after November 2014, hosted on Zenodo. | Chart generation/version matters. The wrapper's BSD license is separate from the underlying data's rights. Record references and spectral/measurement metadata must be inspected before treating the measurements as a traceable target. | Explicit record license was not visible in reviewed metadata; no automatic acquisition or redistribution. |
+| Imai CID:ICC (Garcia Capel and Hardeberg) | 43 JPEG photographs with ColorChecker Mini targets. | Useful for real-world chart localization and patch sampling. Images are processed JPEGs and do not establish camera-independent colorimetric truth. | DataverseNO version 1 record explicitly identifies CC0 1.0. Archive and extracted images are local under ignored `datasets/acquired/imai-cid-icc/`. |
+| Karaimer and Brown Colorimetric Camera Dataset | Project and Brown datasets pages describe 700 images from four DSLRs and three smartphones paired with calibrated linear ProPhoto RGB references. | Promising for colorimetric evaluation if exact encoding, conditions, correspondences, and split are confirmed. Preserve raw-RGB and reference states separately. | Official project page links data but does not state license/reuse terms. No download. A permission request draft is in [`karaimer-brown-permission-request.md`](karaimer-brown-permission-request.md). |
+
+### Imai CID:ICC local acquisition and benchmark
+
+The official [DataverseNO dataset record](https://doi.org/10.18710/K7ZFM5) identifies version 1, the CC0 1.0 license, 43 JPG images, its 2014 related publication, and the downloadable archive. Dataset citation: Garcia Capel, L. E., & Hardeberg, J. Y. (2014). *Colourlab Image Database: Imai's ColorCheckers (CID:ICC)* [Dataset]. The 22nd Color and Imaging Conference (CIC), IS&T. https://doi.org/10.18710/K7ZFM5. Related paper: Garcia Capel and Hardeberg, “Automatic Color Reference Target Detection,” CIC 2014, https://doi.org/10.2352/CIC.2014.22.1.art00020.
+
+The workflow verifies the API's published archive byte count and MD5, then records SHA-256 for the ZIP and each extracted image. The benchmark command produces per-image detection/sampling results and overlays. Outputs and source photographs remain under ignored `datasets/acquired/`; only code, documentation, tests, and aggregate report text are published.
+
+```bash
+python tools/prepare_real_dataset.py --dataset imai-cid-icc \
+  --source-dir datasets/acquired/imai-cid-icc/images \
+  --image-count 43 --output datasets/acquired/imai-cid-icc/image-lock.json
+python tools/benchmark_colorchecker_detection.py \
+  datasets/acquired/imai-cid-icc/images \
+  --expected-count 43 \
+  --output datasets/acquired/imai-cid-icc/detection-report.json \
+  --overlays datasets/acquired/imai-cid-icc/overlays
+```
+
+An optional manual-corners JSON maps dataset-relative image paths to four independently reviewed `[x, y]` points. The report computes one-to-one corner error in pixels and as a fraction of image diagonal. Annotation provenance and reviewed overlays must be retained with the local report; no manual ground truth is inferred from the detector itself.
 
 The benchmark community also documents the 2018 RECommended reprocessing, including chart and clipped/saturated-pixel masks. It is relevant to future illuminant evaluation and should not be silently mixed with older Shi/Funt ground truth. A later benchmark must name the precise variant and citation.
 
@@ -48,7 +69,9 @@ With a precomputed sRGB-D65 correction LUT, the CLI requires `--fit-patch-ids`. 
 
 ## What is and is not measured in this phase
 
-Phase 2 implements chart detection/sampling, a neutral patch diagnostic, tonal measurements, and D65 reference comparison. It does not yet decode camera RAW/LOG, establish a camera input transform, compute spectral/absolute radiometric truth, train a correction, or publish a multi-camera benchmark. No dataset benchmark scores are reported until rights, exact dataset version, chart reference conditions, camera pipeline, split, and file hashes are recorded.
+Phase 2 implements chart detection/sampling, a neutral patch diagnostic, tonal measurements, and D65 reference comparison. The Imai CID:ICC detection benchmark is reported separately in [imai-cid-icc-benchmark.md](imai-cid-icc-benchmark.md). This phase does not decode camera RAW/LOG, establish a camera input transform, compute spectral/absolute radiometric truth, train a correction, or publish colorimetric accuracy results.
+
+Imai CID:ICC is used only to benchmark real-image chart detection and extraction. Its JPEG samples do not support claims of absolute color accuracy or general camera colorimetric performance without appropriate measured references and a validated camera/rendering path. The Karaimer–Brown dataset remains unavailable to CHROMA until its authors clarify licensing and reuse terms.
 
 ## Sources
 
@@ -56,6 +79,11 @@ Phase 2 implements chart detection/sampling, a neutral patch diagnostic, tonal m
 - [Shi and Funt's Gehler reprocessing](https://www.cs.sfu.ca/~colour/data/shi_gehler/) — PNG characteristics, black-level notes, illuminant method, and citation.
 - [UEA Reprocessed Gehler dataset](https://colour.cmp.uea.ac.uk/datasets/reprocessed-gerler.html) — alternative black-level-corrected rendering, processing method, supplied patch averages, and citation.
 - [Colour - Datasets project](https://github.com/colour-science/colour-datasets) — package license and per-record licensing model.
+- [Imai CID:ICC DataverseNO record](https://doi.org/10.18710/K7ZFM5) — dataset count, source archive, citation, and CC0 1.0 license.
+- [Garcia Capel and Hardeberg, Automatic Color Reference Target Detection](https://doi.org/10.2352/CIC.2014.22.1.art00020) — dataset context and detection task.
+- [Karaimer and Brown Colorimetric Camera Dataset page](https://karaimer.github.io/camera-color/) — data links and author contacts; no reuse license stated on the reviewed page.
+- [Karaimer and Brown, CVPR 2018](https://doi.org/10.1109/CVPR.2018.00674) — colorimetric camera methods and dataset paper.
+- [Michael S. Brown datasets page](https://www.eecs.yorku.ca/~mbrown/datasets.html) — summary of the paired camera/reference dataset.
 - [X-Rite ColorChecker specifications Zenodo record](https://doi.org/10.5281/zenodo.3245895) — dataset record, version, and citation.
 - [OpenCV MCC module](https://docs.opencv.org/4.12.0/dd/d19/group__mcc.html) — Classic 24 chart model and detector.
 - [OpenCV chart detection tutorial](https://docs.opencv.org/4.13.0/d9/d7e/tutorial_mcc_basic_chart_detection.html) — detection behavior and chart extraction workflow.
